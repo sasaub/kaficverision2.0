@@ -16,6 +16,18 @@ class Auth {
 
             try {
                 const decoded = jwt.verify(token, JWT_SECRET);
+                
+                // Check if it's a super admin
+                if (decoded.role === 'superadmin') {
+                    req.user = {
+                        id: decoded.id,
+                        username: decoded.username,
+                        role: decoded.role
+                    };
+                    return next();
+                }
+                
+                // For regular users, check in waiters table
                 const waiter = await Waiter.getWaiterById(decoded.id);
                 if (!waiter) {
                     throw new Error('User not found');
@@ -65,8 +77,8 @@ class Auth {
 
             res.cookie('token', token, {
                 httpOnly: true,
-                secure: true,
-                sameSite: 'None',
+                secure: process.env.NODE_ENV === 'production', // Dinamički
+                sameSite: process.env.NODE_ENV === 'production' ? 'None' : 'Lax',
                 maxAge: 24 * 60 * 60 * 1000, // 24 hours
                 path: '/',
             });
@@ -88,6 +100,11 @@ class Auth {
             httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'strict', path: '/',
         });
         res.json({message: 'Logged out successfully'});
+    }
+
+    // Generate token (for super admin)
+    static generateToken(userData) {
+        return jwt.sign(userData, JWT_SECRET, {expiresIn: '24h'});
     }
 }
 

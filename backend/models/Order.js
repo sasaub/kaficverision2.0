@@ -4,7 +4,7 @@ const prisma = new PrismaClient();
 
 class Order {
     // Get all orders with items
-    static async getOrders(waiterId = null) {
+    static async getOrders(waiterId = null, cafeId = null) {
         let whereClause = {};
         if (waiterId) {
             whereClause = {
@@ -13,6 +13,10 @@ class Order {
                     {status: 'pending'},
                 ],
             };
+        }
+        
+        if (cafeId) {
+            whereClause.cafe_id = parseInt(cafeId);
         }
 
         const orders = await prisma.orders.findMany({
@@ -42,9 +46,17 @@ class Order {
     }
 
     // Get order by ID
-    static async getOrderById(id) {
+    static async getOrderById(id, cafeId = null) {
+        const where = {
+            id: parseInt(id)
+        };
+        
+        if (cafeId) {
+            where.cafe_id = parseInt(cafeId);
+        }
+        
         const order = await prisma.orders.findUnique({
-            where: {id: parseInt(id)},
+            where,
             include: {
                 tables: {
                     select: {table_number: true},

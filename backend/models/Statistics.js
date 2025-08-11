@@ -4,7 +4,12 @@ const prisma = new PrismaClient();
 
 class Stats {
     // Get statistics
-    static async getStatistics() {
+    static async getStatistics(cafeId = null) {
+        const whereClause = {};
+        if (cafeId) {
+            whereClause.cafe_id = parseInt(cafeId);
+        }
+        
         // Product statistics
         const productStats = await prisma.order_items.groupBy({
             by: ['name'],
@@ -18,6 +23,7 @@ class Stats {
             where: {
                 orders: {
                     status: {not: null}, // Assuming we include all orders, adjust if needed
+                    ...whereClause
                 },
             },
         });
@@ -31,8 +37,13 @@ class Stats {
         }));
 
         // Waiter statistics
+        const waiterWhere = {role: 'waiter'};
+        if (cafeId) {
+            waiterWhere.cafe_id = parseInt(cafeId);
+        }
+        
         const waiterStats = await prisma.waiters.findMany({
-            where: {role: 'waiter'},
+            where: waiterWhere,
             select: {
                 id: true,
                 name: true,
@@ -65,11 +76,21 @@ class Stats {
             _count: {id: true},
             _sum: {total_price: true},
             _avg: {total_price: true},
-            where: {},
+            where: whereClause,
         });
 
-        const pendingCount = await prisma.orders.count({where: {status: 'pending'}});
-        const completedCount = await prisma.orders.count({where: {status: 'completed'}});
+        const pendingCount = await prisma.orders.count({
+            where: {
+                status: 'pending',
+                ...whereClause
+            }
+        });
+        const completedCount = await prisma.orders.count({
+            where: {
+                status: 'completed',
+                ...whereClause
+            }
+        });
 
         const transformedOverallStats = {
             totalOrders: overallStats._count.id || 0,

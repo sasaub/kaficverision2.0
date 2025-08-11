@@ -4,8 +4,12 @@ const prisma = new PrismaClient();
 
 class Table {
     // Get all tables
-    static async getTables() {
-        return prisma.tables.findMany();
+    static async getTables(cafeId = null) {
+        const where = {};
+        if (cafeId) {
+            where.cafe_id = parseInt(cafeId);
+        }
+        return prisma.tables.findMany({ where });
     }
 
     // Get table by QR code
@@ -16,16 +20,26 @@ class Table {
     }
 
     // Get table by number
-    static async getTableByNumber(tableNumber) {
-        return prisma.tables.findUnique({
-            where: {table_number: parseInt(tableNumber)},
-        });
+    static async getTableByNumber(tableNumber, cafeId = null) {
+        const where = {
+            table_number: parseInt(tableNumber),
+        };
+        if (cafeId) {
+            where.cafe_id = parseInt(cafeId);
+        }
+        return prisma.tables.findUnique({ where });
     }
 
     // Get tables with order details
-    static async getTablesWithOrders() {
+    static async getTablesWithOrders(cafeId = null) {
         try {
+            const where = {};
+            if (cafeId) {
+                where.cafe_id = parseInt(cafeId);
+            }
+            
             const tables = await prisma.tables.findMany({
+                where,
                 orderBy: [
                     {location: 'asc'},
                     {table_number: 'asc'},
@@ -60,8 +74,14 @@ class Table {
     }
 
     // Get tables positions view (for interactive map)
-    static async getTablesPositionsView() {
+    static async getTablesPositionsView(cafeId = null) {
+        const where = {};
+        if (cafeId) {
+            where.cafe_id = parseInt(cafeId);
+        }
+        
         return prisma.tables.findMany({
+            where,
             select: {
                 id: true,
                 table_number: true,
@@ -74,8 +94,14 @@ class Table {
         });
     }
 
-    static async getTablesWithPositions() {
+    static async getTablesWithPositions(cafeId = null) {
+        const where = {};
+        if (cafeId) {
+            where.cafe_id = parseInt(cafeId);
+        }
+        
         return prisma.tables.findMany({
+            where,
             orderBy: [
                 {location: 'asc'},
                 {table_number: 'asc'}

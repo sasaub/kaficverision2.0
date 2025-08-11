@@ -95,6 +95,13 @@ const HomePage = () => {
               <span className="block text-xs opacity-75">Login Panel</span>
             </button>
             <button 
+              onClick={() => navigate('/super-admin-login')}
+              className="bg-gradient-to-r from-purple-600 to-pink-600 text-white py-4 px-6 rounded-2xl font-bold hover:from-purple-700 hover:to-pink-700 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105"
+            >
+              👑 Super Admin
+              <span className="block text-xs opacity-75">Super Admin</span>
+            </button>
+            <button 
               onClick={() => navigate('/customer/table/1')}
               className="bg-gradient-to-r from-green-600 to-emerald-600 text-white py-4 px-6 rounded-2xl font-bold hover:from-green-700 hover:to-emerald-700 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105"
             >

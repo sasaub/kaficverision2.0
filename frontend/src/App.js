@@ -11,6 +11,8 @@ import HomePage from './components/HomePage';
 import TableMapDemo from './components/TableMapDemo';
 import InteractiveTableMap from './components/InteractiveTableMap';
 import ErrorBoundary from './components/ErrorBoundary';
+import SuperAdminLogin from './components/SuperAdminLogin';
+import SuperAdminDashboard from './components/SuperAdminDashboard';
 
 function App() {
     const {user, loading} = useAuth();
@@ -57,6 +59,17 @@ function App() {
                             element={
                                 <ProtectedRoute allowedRoles={['waiter']}>
                                     <WaiterDashboard/>
+                                </ProtectedRoute>
+                            }
+                        />
+
+                        {/* Super Admin Routes */}
+                        <Route path="/super-admin-login" element={<SuperAdminLogin/>}/>
+                        <Route
+                            path="/super-admin"
+                            element={
+                                <ProtectedRoute allowedRoles={['superadmin']}>
+                                    <SuperAdminDashboard/>
                                 </ProtectedRoute>
                             }
                         />

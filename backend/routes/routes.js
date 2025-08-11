@@ -5,6 +5,7 @@ const Order = require('../models/Order');
 const Waiter = require('../models/Waiter');
 const Auth = require('../models/Auth');
 const Stats = require("../models/Statistics");
+const adminRoutes = require('./admin');
 const router = express.Router();
 
 const routes = (io) => {
@@ -23,17 +24,32 @@ const routes = (io) => {
 // Get menu items (admin)
     router.get('/menu-items', Auth.authenticate(), async (req, res) => {
         try {
-            const menuItems = await MenuItem.getMenuItems();
+            console.log('Menu items request - User:', req.user);
+            const cafeId = req.user.cafe_id;
+            console.log('Menu items request - cafeId:', cafeId);
+            
+            if (!cafeId) {
+                console.log('No cafe_id found for user, returning empty array');
+                return res.json([]);
+            }
+            
+            const menuItems = await MenuItem.getMenuItems(cafeId);
+            console.log('Menu items found:', menuItems.length);
             res.json(menuItems);
         } catch (error) {
-            res.status(500).json({error: 'Server error'});
+            console.error('Error in /menu-items route:', error);
+            res.status(500).json({error: 'Server error', details: error.message});
         }
     });
 
 // Add menu item (admin)
     router.post('/menu-items', Auth.authenticate(), async (req, res) => {
         try {
-            const newItem = await MenuItem.addMenuItem(req.body);
+            const itemData = {
+                ...req.body,
+                cafe_id: req.user.cafe_id
+            };
+            const newItem = await MenuItem.addMenuItem(itemData);
             res.json(newItem);
         } catch (error) {
             res.status(500).json({error: 'Server error'});
@@ -45,7 +61,8 @@ const routes = (io) => {
 // Get inventory (admin)
     router.get('/inventory', Auth.authenticate(), async (req, res) => {
         try {
-            const inventory = await MenuItem.getInventory();
+            const cafeId = req.user.cafe_id;
+            const inventory = await MenuItem.getInventory(cafeId);
             res.json(inventory);
         } catch (error) {
             res.status(500).json({error: 'Server error'});
@@ -82,7 +99,8 @@ const routes = (io) => {
 // Get tables with orders
     router.get('/tables-with-orders', Auth.authenticate(), async (req, res) => {
         try {
-            const tables = await Table.getTablesWithOrders();
+            const cafeId = req.user.cafe_id;
+            const tables = await Table.getTablesWithOrders(cafeId);
             res.json(tables);
         } catch (error) {
             res.status(500).json({error: 'Server error'});
@@ -92,7 +110,8 @@ const routes = (io) => {
 // Get tables positions view
     router.get('/tables-positions-view', Auth.authenticate(), async (req, res) => {
         try {
-            const tables = await Table.getTablesPositionsView();
+            const cafeId = req.user.cafe_id;
+            const tables = await Table.getTablesPositionsView(cafeId);
             res.json(tables);
         } catch (error) {
             res.status(500).json({error: 'Server error'});
@@ -197,11 +216,23 @@ const routes = (io) => {
 // Get orders for waiter
     router.get('/orders', Auth.authenticate(), async (req, res) => {
         try {
+            console.log('Orders request - User:', req.user);
             const waiterId = req.user.role === 'waiter' ? req.user.id : null;
-            const orders = await Order.getOrders(waiterId);
+            const cafeId = req.user.cafe_id;
+            
+            console.log('Orders request - waiterId:', waiterId, 'cafeId:', cafeId);
+            
+            if (!cafeId) {
+                console.log('No cafe_id found for user, returning empty array');
+                return res.json([]);
+            }
+            
+            const orders = await Order.getOrders(waiterId, cafeId);
+            console.log('Orders found:', orders.length);
             res.json(orders);
         } catch (error) {
-            res.status(500).json({error: 'Server error'});
+            console.error('Error in /orders route:', error);
+            res.status(500).json({error: 'Server error', details: error.message});
         }
     });
 
@@ -220,7 +251,8 @@ const routes = (io) => {
         const {status} = req.body;
 
         try {
-            const currentOrder = await Order.getOrderById(parseInt(req.params.id));
+            const cafeId = req.user.cafe_id;
+            const currentOrder = await Order.getOrderById(parseInt(req.params.id), cafeId);
             if (!currentOrder) {
                 return res.status(404).json({error: 'Order not found'});
             }
@@ -303,7 +335,8 @@ const routes = (io) => {
 // Get statistics
     router.get('/statistics', Auth.authenticate(), async (req, res) => {
         try {
-            const statistics = await Stats.getStatistics();
+            const cafeId = req.user.cafe_id;
+            const statistics = await Stats.getStatistics(cafeId);
             res.json(statistics);
         } catch (error) {
             res.status(500).json({error: 'Server error'});
@@ -392,6 +425,10 @@ const routes = (io) => {
 
     router.get('/validate-token', Auth.authenticate(), Auth.validate);
     router.get('/me', Auth.authenticate(), Auth.me);
+// #endregion
+
+// #region Admin Routes
+    router.use('/admin', adminRoutes);
 // #endregion
 
     return router;

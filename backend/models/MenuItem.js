@@ -2,18 +2,34 @@ const {PrismaClient} = require('../generated/prisma');
 const prisma = new PrismaClient();
 
 class MenuItem {
-    static async findAvailable() {
+    static async findAvailable(cafeId = null) {
+        const where = {
+            available: true,
+        };
+        
+        if (cafeId) {
+            where.cafe_id = parseInt(cafeId);
+        }
+        
         return prisma.menu_items.findMany({
-            where: {
-                available: true,
-            }, orderBy: [{category: 'asc'}, {name: 'asc'},],
+            where,
+            orderBy: [{category: 'asc'}, {name: 'asc'}],
         });
     }
 
     // Get all menu items
-    static async getMenuItems() {
+    static async getMenuItems(cafeId = null) {
+        const where = {
+            available: true,
+        };
+        
+        if (cafeId) {
+            where.cafe_id = parseInt(cafeId);
+        }
+        
         return prisma.menu_items.findMany({
-            where: {available: true}, orderBy: [{category: 'asc'}, {name: 'asc'}],
+            where,
+            orderBy: [{category: 'asc'}, {name: 'asc'}],
         });
     }
 
@@ -23,6 +39,7 @@ class MenuItem {
         try {
             return prisma.menu_items.create({
                 data: {
+                    cafe_id: parseInt(itemData.cafe_id),
                     name: itemData.name,
                     category: itemData.category,
                     price: itemData.price,
@@ -37,11 +54,19 @@ class MenuItem {
     }
 
     // Get inventory (menu items with stock)
-    static async getInventory() {
+    static async getInventory(cafeId = null) {
+        const where = {};
+        
+        if (cafeId) {
+            where.cafe_id = parseInt(cafeId);
+        }
+        
         return prisma.menu_items.findMany({
+            where,
             select: {
                 id: true, name: true, category: true, price: true, description: true, stock: true,
-            }, orderBy: [{category: 'asc'}, {name: 'asc'},],
+            }, 
+            orderBy: [{category: 'asc'}, {name: 'asc'}],
         });
     }
 

@@ -1,4 +1,10 @@
 require('dotenv').config();
+
+// Set DATABASE_URL if not found
+if (!process.env.DATABASE_URL) {
+    process.env.DATABASE_URL = "mysql://root:@localhost:3306/cafe_ordering";
+}
+
 const express = require('express');
 const cors = require('cors');
 const http = require('http');
@@ -11,15 +17,39 @@ const routes = require("./routes/routes");
 const prisma = new PrismaClient();
 const app = express();
 const server = http.createServer(app);
+
+// CORS configuration for production
+const allowedOrigins = [
+    process.env.FRONTEND_URL,
+    'http://localhost:3000',
+    'https://your-frontend-domain.onrender.com', // Replace with your actual frontend URL
+    'https://your-domain.com'
+].filter(Boolean);
+
 const io = socketIo(server, {
-    cors: {
-        origin: process.env.FRONTEND_URL || 'http://localhost:3000',
+  cors: {
+        origin: function (origin, callback) {
+            if (!origin || allowedOrigins.includes(origin)) {
+                callback(null, true);
+            } else {
+                callback(new Error('Not allowed by CORS'));
+            }
+        },
         credentials: true,
     },
 });
 
 /* ---------- middleware ---------- */
-app.use(cors({origin: process.env.FRONTEND_URL || 'http://localhost:3000', credentials: true}));
+app.use(cors({
+    origin: function (origin, callback) {
+        if (!origin || allowedOrigins.includes(origin)) {
+            callback(null, true);
+        } else {
+            callback(new Error('Not allowed by CORS'));
+        }
+    },
+    credentials: true
+}));
 app.use(express.json());
 app.use(cookieParser());
 app.set('trust proxy', true);
